@@ -2,523 +2,1465 @@
 <html lang="my">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ဘဏ္ဍာရေး စီမံခန့်ခွဲမှုစနစ်</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>၅ နှစ်စာ ငွေကြေးခန့်မှန်းချက်နှင့် စီမံခန့်ခွဲမှု App</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Noto Sans Myanmar & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         body {
-            font-family: 'Pyidaungsu', sans-serif;
-            background-color: #f3f4f6;
-            color: #1f2937;
+            font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
         }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
+        /* Custom Scrollbar for smooth table & tab scrolling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .myanmar-leading {
+            line-height: 1.65;
+        }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-    <!-- Header -->
-    <header class="bg-blue-600 text-white shadow-md">
-        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center space-x-2">
-                <i class="fa-solid fa-wallet text-xl"></i>
-                <h1 class="text-base font-bold">ဘဏ္ဍာရေး စီမံခန့်ခွဲမှု</h1>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Header & Global Controls -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- App Title -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500/20 border border-emerald-400/30 p-2.5 rounded-xl text-emerald-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">၅ နှစ်စာ ငွေကြေးခန့်မှန်းချက် App</h1>
+                        <p class="text-xs text-slate-400">လစဉ်ဝင်ငွေ/ထွက်ငွေနှင့် အတိုးချငွေ လက်ကျန်တွက်ချက်မှုစနစ်</p>
+                    </div>
+                </div>
+
+                <!-- Global Settings Bar -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/70">
+                    <!-- Starting Balance Input -->
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 font-medium px-1">လက်ရှိ စတင်လက်ကျန်ငွေ (฿)</label>
+                        <div class="relative">
+                            <span class="absolute left-2.5 top-1.5 text-emerald-400 font-bold text-sm">฿</span>
+                            <input type="number" id="starting-balance-input" step="1000" 
+                                class="bg-slate-900 border border-slate-600 text-emerald-400 font-bold text-sm rounded-lg pl-6 pr-2.5 py-1.5 w-36 sm:w-44 focus:outline-none focus:border-emerald-500"
+                                placeholder="0">
+                        </div>
+                    </div>
+
+                    <!-- Start Month/Year -->
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 font-medium px-1">စတင်မည့်လ</label>
+                        <div class="flex gap-1">
+                            <select id="start-month-select" class="bg-slate-900 border border-slate-600 text-white text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500"></select>
+                            <select id="start-year-select" class="bg-slate-900 border border-slate-600 text-white text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500"></select>
+                        </div>
+                    </div>
+
+                    <!-- Duration Selector -->
+                    <div class="flex flex-col">
+                        <label class="text-[11px] text-slate-400 font-medium px-1">ကြာမြင့်ချိန်</label>
+                        <select id="duration-select" class="bg-slate-900 border border-slate-600 text-white text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500">
+                            <option value="12">၁ နှစ် (12 လ)</option>
+                            <option value="24">၂ နှစ် (24 လ)</option>
+                            <option value="36">၃ နှစ် (36 လ)</option>
+                            <option value="60" selected>၅ နှစ် (60 လ)</option>
+                            <option value="120">၁၀ နှစ် (120 လ)</option>
+                        </select>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center gap-1.5 ml-auto lg:ml-2 pt-3 sm:pt-4">
+                        <button onclick="exportCSV()" title="Excel / CSV ထုတ်ယူရန်" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg transition flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span class="hidden sm:inline">CSV</span>
+                        </button>
+                        <button onclick="openBackupModal()" title="Backup သိမ်းဆည်းရန် / ပြန်ထည့်ရန်" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg transition flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                            <span class="hidden sm:inline">Data</span>
+                        </button>
+                        <button onclick="clearAllData()" title="စာရင်းအားလုံး ရှင်းလင်းဖျက်သိမ်းရန်" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-medium px-2.5 py-2 rounded-lg transition">
+                            အကုန်ဖျက်မည်
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">
-                ฿ (ဘတ်)
-            </div>
-        </div>
-        <!-- Navigation Tabs -->
-        <div class="bg-blue-700 px-3 py-2 flex space-x-2 overflow-x-auto text-xs">
-            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn px-3 py-1.5 rounded-lg bg-white text-blue-700 font-bold whitespace-nowrap transition shadow-sm"><i class="fa-solid fa-chart-pie mr-1"></i> ပင်မ</button>
-            <button onclick="switchTab('transactions')" id="btn-transactions" class="tab-btn px-3 py-1.5 rounded-lg text-white hover:bg-blue-600 whitespace-nowrap transition"><i class="fa-solid fa-right-left mr-1"></i> ဝင်/ထွက်ငွေ</button>
-            <button onclick="switchTab('interest')" id="btn-interest" class="tab-btn px-3 py-1.5 rounded-lg text-white hover:bg-blue-600 whitespace-nowrap transition"><i class="fa-solid fa-percent mr-1"></i> အတိုး/ရင်းနှီး</button>
-            <button onclick="switchTab('report')" id="btn-report" class="tab-btn px-3 py-1.5 rounded-lg text-white hover:bg-blue-600 whitespace-nowrap transition"><i class="fa-solid fa-file-lines mr-1"></i> Report</button>
-            <button onclick="switchTab('reportAll')" id="btn-reportAll" class="tab-btn px-3 py-1.5 rounded-lg text-white hover:bg-blue-600 whitespace-nowrap transition"><i class="fa-solid fa-calendar-days mr-1"></i> Report All</button>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-4xl w-full mx-auto p-3 space-y-4 mb-16">
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
 
-        <!-- 1. DASHBOARD TAB -->
-        <div id="dashboard" class="tab-content active space-y-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h2 class="text-gray-500 text-xs font-medium">စုစုပေါင်း လက်ကျန်ငွေ</h2>
-                <p id="dash-balance" class="text-2xl font-bold text-blue-600 mt-1">฿ 0.00</p>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100">
-                    <h2 class="text-gray-500 text-xs font-medium">စုစုပေါင်း ဝင်ငွေ</h2>
-                    <p id="dash-income" class="text-lg font-bold text-green-600 mt-1">฿ 0.00</p>
+        <!-- Top KPI Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Card 1: Starting Balance -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">စတင်လက်ကျန်ငွေ</span>
+                    <span class="p-2 bg-slate-100 text-slate-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    </span>
                 </div>
-                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100">
-                    <h2 class="text-gray-500 text-xs font-medium">စုစုပေါင်း ထွက်ငွေ</h2>
-                    <p id="dash-expense" class="text-lg font-bold text-red-600 mt-1">฿ 0.00</p>
-                </div>
+                <div id="kpi-start-balance" class="mt-2 text-2xl font-bold text-slate-800">0</div>
+                <div id="kpi-start-label" class="mt-1 text-xs text-slate-500">Jan 2026 အစ</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h2 class="text-gray-800 font-bold mb-3 text-sm"><i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i> အမြန်လုပ်ဆောင်ချက်များ</h2>
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="switchTab('transactions')" class="p-2.5 bg-blue-50 text-blue-700 rounded-xl text-xs font-semibold hover:bg-blue-100 transition text-left"><i class="fa-solid fa-plus-circle mr-1.5"></i> ဝင်/ထွက်ငွေ ထည့်မည်</button>
-                    <button onclick="switchTab('interest')" class="p-2.5 bg-purple-50 text-purple-700 rounded-xl text-xs font-semibold hover:bg-purple-100 transition text-left"><i class="fa-solid fa-percent mr-1.5"></i> အတိုး/ရင်းနှီး တွက်မည်</button>
-                </div>
-            </div>
-        </div>
 
-        <!-- 2. TRANSACTIONS TAB -->
-        <div id="transactions" class="tab-content space-y-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h2 class="text-base font-bold mb-3 text-gray-800"><i class="fa-solid fa-right-left mr-1.5 text-blue-600"></i> ဝင်ငွေ / ထွက်ငွေ မှတ်တမ်း</h2>
+            <!-- Card 2: Ending Balance -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ကာလအဆုံး လက်ကျန်ငွေ</span>
+                    <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    </span>
+                </div>
+                <div id="kpi-end-balance" class="mt-2 text-2xl font-bold text-emerald-600">0</div>
+                <div id="kpi-end-label" class="mt-1 text-xs text-slate-500">Dec 2030 အကုန်</div>
+            </div>
+
+            <!-- Card 3: Total Interest Earned -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">အတိုးရငွေ စုစုပေါင်း</span>
+                    <span class="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                </div>
+                <div id="kpi-total-interest" class="mt-2 text-2xl font-bold text-amber-600">0</div>
+                <div id="kpi-lent-info" class="mt-1 text-xs text-slate-500">အတိုးချစာရင်း 0 ခု</div>
+            </div>
+
+            <!-- Card 4: Net Growth -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">အသားတင် တိုးပွားငွေ</span>
+                    <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    </span>
+                </div>
+                <div id="kpi-net-change" class="mt-2 text-2xl font-bold text-indigo-600">0</div>
+                <div id="kpi-shortfall-warning" class="mt-1 text-xs text-emerald-600 font-medium">လက်ကျန်ငွေ အခြေအနေကောင်းမွန်သည်</div>
+            </div>
+        </section>
+
+        <!-- Two-Column Workspace: Left = 5 Categories Input, Right = Chart & Monthly Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT PANEL: 5 Financial Entry Categories (5 cols on lg) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/70">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        ငွေစာရင်း အချက်အလက်များ ထည့်သွင်းရန်
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">အမျိုးအစား ၅ ခုလုံးကို စိတ်ကြိုက် ထည့်သွင်း/ပြင်ဆင်နိုင်ပါသည်</p>
+                </div>
+
+                <!-- Category Selector Tabs -->
+                <div class="grid grid-cols-5 border-b border-slate-200 bg-slate-50 text-center">
+                    <button type="button" onclick="switchTab('monthlyIncome')" id="tab-monthlyIncome" class="cat-tab py-2.5 px-1 text-xs font-semibold border-b-2 transition flex flex-col items-center gap-1">
+                        <span class="text-emerald-600 font-bold text-sm">+ လစဉ်</span>
+                        <span class="leading-tight">လစဉ်ဝင်ငွေ</span>
+                    </button>
+                    <button type="button" onclick="switchTab('monthlyExpense')" id="tab-monthlyExpense" class="cat-tab py-2.5 px-1 text-xs font-semibold border-b-2 transition flex flex-col items-center gap-1">
+                        <span class="text-rose-600 font-bold text-sm">- လစဉ်</span>
+                        <span class="leading-tight">လစဉ်စရိတ်</span>
+                    </button>
+                    <button type="button" onclick="switchTab('oneTime')" id="tab-oneTime" class="cat-tab py-2.5 px-1 text-xs font-semibold border-b-2 transition flex flex-col items-center gap-1">
+                        <span class="text-orange-500 font-bold text-sm">၁ လတည်း</span>
+                        <span class="leading-tight">တစ်ခါသုံး</span>
+                    </button>
+                    <button type="button" onclick="switchTab('rangeItem')" id="tab-rangeItem" class="cat-tab py-2.5 px-1 text-xs font-semibold border-b-2 transition flex flex-col items-center gap-1">
+                        <span class="text-blue-600 font-bold text-sm">လအပိုင်း</span>
+                        <span class="leading-tight">ဘယ်လ-ဘယ်လ</span>
+                    </button>
+                    <button type="button" onclick="switchTab('lending')" id="tab-lending" class="cat-tab py-2.5 px-1 text-xs font-semibold border-b-2 transition flex flex-col items-center gap-1">
+                        <span class="text-amber-600 font-bold text-sm">% အတိုး</span>
+                        <span class="leading-tight">အတိုးချငွေ</span>
+                    </button>
+                </div>
+
+                <!-- Dynamic Form Container -->
+                <div class="p-4 sm:p-5">
+                    <form id="entry-form" onsubmit="handleFormSubmit(event)" class="space-y-3.5">
+                        <input type="hidden" id="edit-item-id" value="">
+
+                        <!-- Form Header Title -->
+                        <div class="flex items-center justify-between">
+                            <h3 id="form-section-title" class="text-sm font-bold text-slate-800">လစဉ်ဝင်ငွေ အသစ်ထည့်ရန်</h3>
+                            <button type="button" id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs text-slate-500 hover:text-slate-800 underline">မပြင်တော့ပါ</button>
+                        </div>
+
+                        <!-- Type Switcher for Range Item or One-Time -->
+                        <div id="field-subtype-group" class="hidden">
+                            <label class="block text-xs font-medium text-slate-700 mb-1">အမျိုးအစား ရွေးချယ်ပါ</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="subType" value="expense" class="peer sr-only" checked onchange="updateFormPreview()">
+                                    <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                                        ကုန်ကျစရိတ် (-)
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="subType" value="income" class="peer sr-only" onchange="updateFormPreview()">
+                                    <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                                        ဝင်ငွေ (+)
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Name Input -->
+                        <div>
+                            <label id="label-name" class="block text-xs font-medium text-slate-700 mb-1">အကြောင်းအရာ / အမည်</label>
+                            <input type="text" id="input-name" required placeholder="ဥပမာ - လစာဝင်ငွေ"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                        </div>
+
+                        <!-- Amount / Principal Input -->
+                        <div>
+                            <label id="label-amount" class="block text-xs font-medium text-slate-700 mb-1">ပမာဏ (฿ THB)</label>
+                            <input type="number" id="input-amount" required min="1" step="any" placeholder="ဥပမာ - 25000" oninput="syncInterestFields('principal')"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                        </div>
+
+                        <!-- Lending Specific: Interest Rate % OR Fixed Interest Amount -->
+                        <div id="field-lending-interest" class="hidden space-y-3 bg-amber-50/70 p-3 rounded-xl border border-amber-200/80">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-medium text-amber-900 mb-1">လစဉ်အတိုးနှုန်း (%)</label>
+                                    <input type="number" id="input-interest-rate" step="0.01" min="0" placeholder="ဥပမာ - 3" oninput="syncInterestFields('rate')"
+                                        class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-amber-900 focus:outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-amber-900 mb-1">လစဉ်ရမည့် အတိုးငွေ (฿)</label>
+                                    <input type="number" id="input-interest-amount" step="any" min="0" placeholder="ဥပမာ - 1500" oninput="syncInterestFields('amount')"
+                                        class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-amber-900 focus:outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="input-interest-same-month" class="rounded text-amber-600 focus:ring-amber-500" onchange="updateFormPreview()">
+                                <label for="input-interest-same-month" class="text-xs text-amber-900">အတိုးစချသည့်လမှာပဲ ပထမလအတိုး တစ်ခါတည်းရမည်</label>
+                            </div>
+                        </div>
+
+                        <!-- Month Selectors (Dynamic based on Tab) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Start / Single Month -->
+                            <div id="field-start-date">
+                                <label id="label-start-date" class="block text-xs font-medium text-slate-700 mb-1">စတင်မည့်လ</label>
+                                <div class="flex gap-1.5">
+                                    <select id="input-start-month" onchange="updateFormPreview()" class="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
+                                    <select id="input-start-year" onchange="updateFormPreview()" class="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
+                                </div>
+                            </div>
+
+                            <!-- End Month (for Range & Lending) -->
+                            <div id="field-end-date" class="hidden">
+                                <label id="label-end-date" class="block text-xs font-medium text-slate-700 mb-1">ပြီးဆုံးမည့်လ</label>
+                                <div class="flex gap-1.5">
+                                    <select id="input-end-month" onchange="updateFormPreview()" class="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
+                                    <select id="input-end-year" onchange="updateFormPreview()" class="w-1/2 rounded-xl border border-slate-300 px-2 py-2 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lending Schedule Preview Box -->
+                        <div id="lending-schedule-preview" class="hidden text-xs bg-slate-800 text-slate-200 p-3 rounded-xl space-y-1">
+                            <div class="font-semibold text-amber-400">အတိုးနှင့် အရင်းပြန်ဝင်မည့် အစီအစဉ် အကျဉ်းချုပ်:</div>
+                            <div id="lending-preview-text" class="leading-relaxed text-slate-300"></div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" id="submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            <span id="submit-btn-text">စာရင်းထည့်သွင်းမည်</span>
+                        </button>
+                    </form>
+
+                    <!-- Saved Items List for Current Tab -->
+                    <div class="mt-6 pt-4 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h4 id="list-section-title" class="text-xs font-bold uppercase tracking-wider text-slate-500">ထည့်သွင်းထားသော စာရင်းများ</h4>
+                            <span id="list-count-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0 ခု</span>
+                        </div>
+                        <div id="items-list-container" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                            <!-- Items injected via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Chart & 5-Year Monthly Projection Table (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
                 
-                <form id="tx-form" onsubmit="saveTransaction(event)" class="space-y-2.5">
-                    <input type="hidden" id="tx-id">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">အမျိုးအစား</label>
-                        <select id="tx-type" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="income">ဝင်ငွေ (Income)</option>
-                            <option value="expense">ထွက်ငွေ (Expense)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">ခေါင်းစဉ် / အကြောင်းအရာ</label>
-                        <input type="text" id="tx-title" required placeholder="ဥပမာ - လစာ၊ ရုံးစရိတ်" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">ပမာဏ (ဘတ် - ฿)</label>
-                        <input type="number" step="any" id="tx-amount" required placeholder="0.00" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
+                <!-- Chart Card -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                         <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">စတင်သည့်လ</label>
-                            <input type="month" id="tx-start-month" required class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                            <h2 class="text-base font-bold text-slate-800">လက်ကျန်ငွေ တိုးတက်မှုပြ ဂရပ် (Balance Chart)</h2>
+                            <p class="text-xs text-slate-500">လအလိုက် လက်ကျန်ငွေ အတက်အကျကို မျက်မြင်စစ်ဆေးနိုင်ပါသည်</p>
                         </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">ကုန်ဆုံးမည့်လ</label>
-                            <input type="month" id="tx-end-month" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> လက်ကျန်ငွေ
+                            </span>
                         </div>
                     </div>
-                    <button type="submit" class="w-full py-2.5 bg-blue-600 text-white rounded-xl font-semibold text-xs hover:bg-blue-700 transition shadow-sm mt-1">သိမ်းဆည်းမည်</button>
-                </form>
-            </div>
-
-            <!-- Transaction List -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h3 class="font-bold text-gray-800 mb-2.5 text-xs">စာရင်းများ</h3>
-                <div id="tx-list" class="space-y-2 max-h-52 overflow-y-auto"></div>
-            </div>
-        </div>
-
-        <!-- 3. INTEREST TAB -->
-        <div id="interest" class="tab-content space-y-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h2 class="text-base font-bold mb-3 text-gray-800"><i class="fa-solid fa-percent mr-1.5 text-purple-600"></i> အတိုးချ / ရင်းပြန်ချငွေ</h2>
-                
-                <form id="int-form" onsubmit="saveInterest(event)" class="space-y-2.5">
-                    <input type="hidden" id="int-id">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">အမျိုးအစား</label>
-                        <select id="int-type" onchange="toggleIntFields()" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                            <option value="interest_only">အတိုးချငွေ (Interest Only)</option>
-                            <option value="principal_interest">တိုး + ရင်းပြန်ချငွေ (Principal + Interest)</option>
-                        </select>
+                    <div class="relative h-60 sm:h-68 w-full">
+                        <canvas id="projectionChart"></canvas>
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">အမည် / ခေါင်းစဉ်</label>
-                        <input type="text" id="int-title" required placeholder="ဥပမာ - ချေးငွေ အတိုး" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">ရင်းနှီးငွေ / မူလလက်ကျန် (ဘတ် - ฿)</label>
-                        <input type="number" step="any" id="int-principal" required placeholder="0.00" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">အတိုးနှုန်း (%)</label>
-                            <input type="number" step="any" id="int-rate" required placeholder="ဥပမာ - 5" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">စတင်သည့်လ</label>
-                            <input type="month" id="int-start-month" required class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                        </div>
-                    </div>
-                    <div id="pi-fields" class="hidden">
-                        <label class="block text-xs font-medium text-gray-600 mb-1">ပြန်ဆပ်မည့် ရင်းနှီးငွေ ပမာဏ (ဘတ် - ฿)</label>
-                        <input type="number" step="any" id="int-repay-amount" placeholder="0.00" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none">
-                    </div>
-                    <button type="submit" class="w-full py-2.5 bg-purple-600 text-white rounded-xl font-semibold text-xs hover:bg-purple-700 transition shadow-sm mt-1">သိမ်းဆည်းမည်</button>
-                </form>
-            </div>
-
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h3 class="font-bold text-gray-800 mb-2.5 text-xs">အတိုး/ရင်းနှီး စာရင်းများ</h3>
-                <div id="int-list" class="space-y-2 max-h-52 overflow-y-auto"></div>
-            </div>
-        </div>
-
-        <!-- 4. REPORT TAB -->
-        <div id="report" class="tab-content space-y-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <div class="flex justify-between items-center mb-3">
-                    <h2 class="text-base font-bold text-gray-800"><i class="fa-solid fa-file-lines mr-1.5 text-blue-600"></i> လစဉ် Report</h2>
-                    <input type="month" id="report-month-picker" onchange="renderReport()" class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none">
                 </div>
-                <div id="report-content" class="space-y-2.5"></div>
+
+                <!-- Monthly Projection Table Card -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">လအလိုက် လက်ကျန်ငွေ ခန့်မှန်းချက်ဇယား</h2>
+                            <p class="text-xs text-slate-500">မည်သည့်လကိုမဆို နှိပ်၍ အသေးစိတ် ဝင်ငွေ/ထွက်ငွေ စာရင်းကို ကြည့်ရှုနိုင်ပါသည်</p>
+                        </div>
+                        
+                        <!-- Year Filter Pills -->
+                        <div id="year-filter-container" class="flex flex-wrap gap-1.5">
+                            <!-- Injected dynamically based on selected years -->
+                        </div>
+                    </div>
+
+                    <!-- Responsive Table -->
+                    <!-- Responsive Table (Compact & No Horizontal Scroll) -->
+                    <div class="max-h-[540px] overflow-y-auto">
+                        <table class="w-full table-fixed text-left border-collapse">
+                            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-[11px] sm:text-xs font-bold text-slate-600">
+                                <tr>
+                                    <th class="w-[24%] py-2.5 pl-3 pr-1 sm:px-4">လ</th>
+                                    <th class="w-[24%] py-2.5 px-1 sm:px-3 text-right text-emerald-700">ဝင်ငွေ</th>
+                                    <th class="w-[24%] py-2.5 px-1 sm:px-3 text-right text-rose-700">ထွက်ငွေ</th>
+                                    <th class="w-[28%] py-2.5 pl-1 pr-3 sm:px-4 text-right text-slate-900">လက်ကျန်</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projection-table-body" class="divide-y divide-slate-100 text-[11px] sm:text-sm">
+                                <!-- Rows injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
         </div>
-
-        <!-- 5. REPORT ALL TAB -->
-        <div id="reportAll" class="tab-content space-y-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <h2 class="text-base font-bold mb-1 text-gray-800"><i class="fa-solid fa-calendar-days mr-1.5 text-green-600"></i> Report All (၅-၆ နှစ်စာ)</h2>
-                <p class="text-xs text-gray-500 mb-3">လတစ်ခုချင်းစီကို နှိပ်၍ သက်ဆိုင်ရာ Report သို့ သွားနိုင်ပါသည်။</p>
-                <div id="report-all-content" class="space-y-2 max-h-96 overflow-y-auto"></div>
-            </div>
-        </div>
-
     </main>
 
-    <!-- Script Logic -->
-    <script>
-        let transactions = JSON.parse(localStorage.getItem('fin_transactions')) || [];
-        let interests = JSON.parse(localStorage.getItem('fin_interests')) || [];
-
-        function saveData() {
-            localStorage.setItem('fin_transactions', JSON.stringify(transactions));
-            localStorage.setItem('fin_interests', JSON.stringify(interests));
-            updateDashboard();
-            renderTxList();
-            renderIntList();
-            renderReportAll();
-        }
-
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(el => {
-                el.classList.remove('bg-white', 'text-blue-700', 'font-bold', 'shadow-sm');
-                el.classList.add('text-white');
-            });
-            
-            document.getElementById(tabId).classList.add('active');
-            let btn = document.getElementById('btn-' + tabId);
-            btn.classList.add('bg-white', 'text-blue-700', 'font-bold', 'shadow-sm');
-            btn.classList.remove('text-white');
-
-            if(tabId === 'report') renderReport();
-            if(tabId === 'reportAll') renderReportAll();
-        }
-
-        function formatCurrency(amount) {
-            return '฿ ' + Number(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-        }
-
-        function saveTransaction(e) {
-            e.preventDefault();
-            const id = document.getElementById('tx-id').value;
-            const item = {
-                id: id ? Number(id) : Date.now(),
-                type: document.getElementById('tx-type').value,
-                title: document.getElementById('tx-title').value,
-                amount: parseFloat(document.getElementById('tx-amount').value),
-                startMonth: document.getElementById('tx-start-month').value,
-                endMonth: document.getElementById('tx-end-month').value || document.getElementById('tx-start-month').value
-            };
-
-            if(id) {
-                transactions = transactions.map(t => t.id == id ? item : t);
-            } else {
-                transactions.push(item);
-            }
-
-            document.getElementById('tx-form').reset();
-            document.getElementById('tx-id').value = '';
-            saveData();
-        }
-
-        function renderTxList() {
-            const list = document.getElementById('tx-list');
-            list.innerHTML = transactions.length === 0 ? '<p class="text-xs text-gray-400 text-center py-3">မှတ်တမ်း မရှိသေးပါ</p>' : '';
-            transactions.forEach(t => {
-                list.innerHTML += `
-                    <div class="flex justify-between items-center p-2.5 bg-gray-50 rounded-xl text-xs border border-gray-100">
-                        <div>
-                            <span class="font-bold ${t.type === 'income' ? 'text-green-600' : 'text-red-600'}">${t.title}</span>
-                            <div class="text-[10px] text-gray-500">${t.startMonth} မှ ${t.endMonth} ထိ</div>
-                        </div>
-                        <div class="flex items-center space-x-2.5">
-                            <span class="font-bold">${formatCurrency(t.amount)}</span>
-                            <button onclick="editTx(${t.id})" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteTx(${t.id})" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
-                        </div>
+    <!-- Month Breakdown Modal -->
+    <div id="month-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'month-modal')">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <h3 id="modal-month-title" class="text-lg font-bold">Jan 2026 - အသေးစိတ်စာရင်း</h3>
+                    <p class="text-xs text-slate-400">ယခုလအတွင်း ဝင်ငွေနှင့် ထွက်ငွေ အသေးစိတ်ခွဲခြမ်းစိတ်ဖြာချက်</p>
+                </div>
+                <button onclick="closeModal('month-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                <!-- Opening & Closing Summary -->
+                <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <div>
+                        <span class="text-xs text-slate-500 block">ယခင်လ လက်ကျန် (အဖွင့်)</span>
+                        <span id="modal-opening-bal" class="text-sm font-bold text-slate-700">0</span>
                     </div>
-                `;
-            });
-        }
-
-        function editTx(id) {
-            const t = transactions.find(x => x.id === id);
-            if(!t) return;
-            document.getElementById('tx-id').value = t.id;
-            document.getElementById('tx-type').value = t.type;
-            document.getElementById('tx-title').value = t.title;
-            document.getElementById('tx-amount').value = t.amount;
-            document.getElementById('tx-start-month').value = t.startMonth;
-            document.getElementById('tx-end-month').value = t.endMonth;
-        }
-
-        function deleteTx(id) {
-            transactions = transactions.filter(x => x.id !== id);
-            saveData();
-        }
-
-        function toggleIntFields() {
-            const type = document.getElementById('int-type').value;
-            const piFields = document.getElementById('pi-fields');
-            if(type === 'principal_interest') {
-                piFields.classList.remove('hidden');
-            } else {
-                piFields.classList.add('hidden');
-            }
-        }
-
-        function saveInterest(e) {
-            e.preventDefault();
-            const id = document.getElementById('int-id').value;
-            const type = document.getElementById('int-type').value;
-            const item = {
-                id: id ? Number(id) : Date.now(),
-                type: type,
-                title: document.getElementById('int-title').value,
-                principal: parseFloat(document.getElementById('int-principal').value),
-                rate: parseFloat(document.getElementById('int-rate').value),
-                startMonth: document.getElementById('int-start-month').value,
-                repayAmount: type === 'principal_interest' ? parseFloat(document.getElementById('int-repay-amount').value) || 0 : 0
-            };
-
-            if(id) {
-                interests = interests.map(i => i.id == id ? item : i);
-            } else {
-                interests.push(item);
-            }
-
-            document.getElementById('int-form').reset();
-            document.getElementById('int-id').value = '';
-            toggleIntFields();
-            saveData();
-        }
-
-        function renderIntList() {
-            const list = document.getElementById('int-list');
-            list.innerHTML = interests.length === 0 ? '<p class="text-xs text-gray-400 text-center py-3">အတိုး/ရင်းနှီး မှတ်တမ်း မရှိသေးပါ</p>' : '';
-            interests.forEach(i => {
-                list.innerHTML += `
-                    <div class="flex justify-between items-center p-2.5 bg-gray-50 rounded-xl text-xs border border-gray-100">
-                        <div>
-                            <span class="font-bold text-purple-700">${i.title}</span>
-                            <div class="text-[10px] text-gray-500">မူလ: ${formatCurrency(i.principal)} | အတိုး: ${i.rate}%</div>
-                        </div>
-                        <div class="flex items-center space-x-2.5">
-                            <button onclick="editInt(${i.id})" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteInt(${i.id})" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        function editInt(id) {
-            const i = interests.find(x => x.id === id);
-            if(!i) return;
-            document.getElementById('int-id').value = i.id;
-            document.getElementById('int-type').value = i.type;
-            toggleIntFields();
-            document.getElementById('int-title').value = i.title;
-            document.getElementById('int-principal').value = i.principal;
-            document.getElementById('int-rate').value = i.rate;
-            document.getElementById('int-start-month').value = i.startMonth;
-            if(i.type === 'principal_interest') {
-                document.getElementById('int-repay-amount').value = i.repayAmount;
-            }
-        }
-
-        function deleteInt(id) {
-            interests = interests.filter(x => x.id !== id);
-            saveData();
-        }
-
-        function updateDashboard() {
-            let totalIncome = 0;
-            let totalExpense = 0;
-            transactions.forEach(t => {
-                if(t.type === 'income') totalIncome += t.amount;
-                else totalExpense += t.amount;
-            });
-            let net = totalIncome - totalExpense;
-            document.getElementById('dash-balance').innerText = formatCurrency(net);
-            document.getElementById('dash-income').innerText = formatCurrency(totalIncome);
-            document.getElementById('dash-expense').innerText = formatCurrency(totalExpense);
-        }
-
-        function getAllMonths() {
-            let months = [];
-            let startYear = 2026;
-            let startMonth = 1;
-            
-            transactions.forEach(t => {
-                if(t.startMonth) {
-                    let parts = t.startMonth.split('-');
-                    let y = parseInt(parts[0]);
-                    let m = parseInt(parts[1]);
-                    if(y < startYear) { startYear = y; startMonth = m; }
-                }
-            });
-
-            let curY = startYear;
-            let curM = startMonth;
-            for(let i=0; i<72; i++) {
-                let mStr = curM < 10 ? '0' + curM : curM;
-                months.push(`${curY}-${mStr}`);
-                curM++;
-                if(curM > 12) { curM = 1; curY++; }
-            }
-            return months;
-        }
-
-        function calculateMonthData(monthStr) {
-            let incList = [];
-            let expList = [];
-            let totalInc = 0;
-            let totalExp = 0;
-
-            transactions.forEach(t => {
-                if(monthStr >= t.startMonth && monthStr <= t.endMonth) {
-                    if(t.type === 'income') {
-                        incList.push(t);
-                        totalInc += t.amount;
-                    } else {
-                        expList.push(t);
-                        totalExp += t.amount;
-                    }
-                }
-            });
-
-            let totalInterestAmount = 0; // အတိုးရငွေ (%)
-            let totalPrincipalPaid = 0;   // အတိုးချထားသည့် အရင်း (Principal)
-
-            interests.forEach(i => {
-                if(monthStr >= i.startMonth) {
-                    let sParts = i.startMonth.split('-');
-                    let sDate = new Date(parseInt(sParts[0]), parseInt(sParts[1])-1, 1);
-                    let cParts = monthStr.split('-');
-                    let cDate = new Date(parseInt(cParts[0]), parseInt(cParts[1])-1, 1);
-
-                    let diffMonths = (cDate.getFullYear() - sDate.getFullYear()) * 12 + (cDate.getMonth() - sDate.getMonth());
-
-                    if(diffMonths >= 1) {
-                        let interestAmt = (i.principal * i.rate) / 100;
-                        totalInterestAmount += interestAmt;
-                    }
-                    totalPrincipalPaid += i.principal;
-                }
-            });
-
-            // လက်ကျန် = ဝင်ငွေ - ထွက်ငွေ + အတိုးရငွေ(%)
-            let netBalance = totalInc - totalExp + totalInterestAmount;
-
-            return {
-                month: monthStr,
-                incomeList: incList,
-                expenseList: expList,
-                totalIncome: totalInc,
-                totalExpense: totalExp,
-                interestAmount: totalInterestAmount, // အတိုးရငွေ (%)
-                principalPaid: totalPrincipalPaid,     // အတိုးချထားသည့် ရင်းနှီးငွေ
-                netBalance: netBalance
-            };
-        }
-
-        function renderReport() {
-            let picker = document.getElementById('report-month-picker');
-            if(!picker.value) {
-                let now = new Date();
-                let m = (now.getMonth() + 1).toString().padStart(2, '0');
-                picker.value = `${now.getFullYear()}-${m}`;
-            }
-
-            let monthStr = picker.value;
-            let data = calculateMonthData(monthStr);
-            let container = document.getElementById('report-content');
-
-            let html = `
-                <div class="bg-blue-50 p-3.5 rounded-2xl border border-blue-100">
-                    <div class="text-xs font-bold text-blue-800">လ ( ${data.month} ) အကျဉ်းချုပ်</div>
-                    <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
-                        <div>လက်ကျန် (+အတိုး%): <span class="font-bold">${formatCurrency(data.netBalance)}</span></div>
-                        <div>အတိုးချထားငွေ (ရင်း): <span class="font-bold text-purple-700">${formatCurrency(data.principalPaid)}</span></div>
-                        <div class="col-span-2">ရရှိသည့် အတိုး (%): <span class="font-bold text-green-600">+${formatCurrency(data.interestAmount)}</span></div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 block">ယခုလ လက်ကျန် (အပိတ်)</span>
+                        <span id="modal-closing-bal" class="text-base font-bold text-emerald-600">0</span>
                     </div>
                 </div>
 
-                <div class="space-y-2 mt-3">
-                    <h3 class="font-bold text-gray-800 text-xs">ဝင်ငွေများ</h3>
-            `;
+                <!-- Inflows List -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2 flex items-center justify-between">
+                        <span>ဝင်ငွေများ (Inflows)</span>
+                        <span id="modal-total-in">0</span>
+                    </h4>
+                    <div id="modal-inflows-list" class="space-y-1.5 text-sm"></div>
+                </div>
 
-            if(data.incomeList.length === 0) {
-                html += `<p class="text-[11px] text-gray-400">ဝင်ငွေ မရှိပါ</p>`;
-            } else {
-                data.incomeList.forEach(item => {
-                    html += `<div class="flex justify-between text-xs p-2 bg-gray-50 rounded-xl"><span>${item.title}</span><span class="font-bold text-green-600">+${formatCurrency(item.amount)}</span></div>`;
-                });
+                <!-- Outflows List -->
+                <div class="pt-2 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2 flex items-center justify-between">
+                        <span>ထွက်ငွေနှင့် အတိုးချငွေများ (Outflows)</span>
+                        <span id="modal-total-out">0</span>
+                    </h4>
+                    <div id="modal-outflows-list" class="space-y-1.5 text-sm"></div>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+                <button onclick="closeModal('month-modal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl">ပိတ်မည်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup / Import JSON Modal -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'backup-modal')">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">ဒေတာ သိမ်းဆည်းရန် / ပြန်ထည့်ရန်</h3>
+                <button onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">သင်ထည့်သွင်းထားသော စာရင်းများကို ဖုန်း/ကွန်ပျူတာထဲတွင် ဖိုင်အဖြစ် သိမ်းဆည်းထားနိုင်သလို ပြန်လည်ထည့်သွင်းနိုင်ပါသည်။</p>
+                <div class="flex gap-2">
+                    <button onclick="downloadJSON()" class="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition">
+                        Backup ဖိုင်သိမ်းမည် (.json)
+                    </button>
+                    <label class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl text-center cursor-pointer transition">
+                        Backup ဖိုင်ပြန်တင်မည်
+                        <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                </div>
+                <div class="pt-3 border-t border-slate-100">
+                    <button onclick="clearAllData()" class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-xl transition">
+                        စာရင်းအားလုံး ဖျက်သိမ်းမည် (အကုန်ဖျက်မည်)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONSTANTS & STATE MANAGEMENT
+        // ==========================================
+        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const STORAGE_KEY = 'myanmar_5yr_finance_planner_thb_clean_v1';
+
+        let currentTab = 'monthlyIncome';
+        let selectedYearFilter = 'ALL';
+        let chartInstance = null;
+        let calculatedMonths = [];
+
+        // Default Application State (Starts Completely Empty at 0 THB)
+        let appState = {
+            startingBalance: 0,
+            startMonth: 0, // 0 = Jan
+            startYear: 2026,
+            durationMonths: 60,
+            items: []
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.onload = function() {
+            populateDateDropdowns();
+            loadState();
+            syncHeaderInputs();
+            switchTab('monthlyIncome');
+            recalculateAndRender();
+        };
+
+        function populateDateDropdowns() {
+            const monthSelects = ['start-month-select', 'input-start-month', 'input-end-month'];
+            const yearSelects = ['start-year-select', 'input-start-year', 'input-end-year'];
+
+            monthSelects.forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = MONTHS.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+            });
+
+            let yearsHtml = '';
+            for (let y = 2025; y <= 2040; y++) {
+                yearsHtml += `<option value="${y}">${y}</option>`;
             }
-
-            html += `<h3 class="font-bold text-gray-800 text-xs mt-3">ထွက်ငွေများ</h3>`;
-            if(data.expenseList.length === 0) {
-                html += `<p class="text-[11px] text-gray-400">ထွက်ငွေ မရှိပါ</p>`;
-            } else {
-                data.expenseList.forEach(item => {
-                    html += `<div class="flex justify-between text-xs p-2 bg-gray-50 rounded-xl"><span>${item.title}</span><span class="font-bold text-red-600">-${formatCurrency(item.amount)}</span></div>`;
-                });
-            }
-
-            container.innerHTML = html;
+            yearSelects.forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = yearsHtml;
+            });
         }
 
-        function renderReportAll() {
-            let container = document.getElementById('report-all-content');
-            let months = getAllMonths();
-            let html = '';
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                } else {
+                    appState.startingBalance = 0;
+                    appState.items = [];
+                    saveState();
+                }
+            } catch (e) {
+                console.error('Error loading state:', e);
+                appState.startingBalance = 0;
+                appState.items = [];
+            }
+        }
 
-            months.forEach(mStr => {
-                let data = calculateMonthData(mStr);
-                html += `
-                    <div onclick="goToMonthReport('${mStr}')" class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border border-gray-100 hover:bg-blue-50 cursor-pointer transition">
-                        <div>
-                            <span class="font-bold text-blue-600 text-xs">${mStr}</span>
-                            <div class="text-[10px] text-gray-500">လက်ကျန် (+အတိုး%): ${formatCurrency(data.netBalance)}</div>
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        function syncHeaderInputs() {
+            document.getElementById('starting-balance-input').value = appState.startingBalance === 0 ? '' : appState.startingBalance;
+            document.getElementById('start-month-select').value = appState.startMonth;
+            document.getElementById('start-year-select').value = appState.startYear;
+            document.getElementById('duration-select').value = appState.durationMonths;
+
+            // Attach listeners for global controls
+            document.getElementById('starting-balance-input').addEventListener('input', (e) => {
+                appState.startingBalance = parseFloat(e.target.value) || 0;
+                saveState();
+                recalculateAndRender();
+            });
+
+            document.getElementById('start-month-select').addEventListener('change', (e) => {
+                appState.startMonth = parseInt(e.target.value);
+                saveState();
+                recalculateAndRender();
+            });
+
+            document.getElementById('start-year-select').addEventListener('change', (e) => {
+                appState.startYear = parseInt(e.target.value);
+                selectedYearFilter = 'ALL';
+                saveState();
+                recalculateAndRender();
+            });
+
+            document.getElementById('duration-select').addEventListener('change', (e) => {
+                appState.durationMonths = parseInt(e.target.value);
+                selectedYearFilter = 'ALL';
+                saveState();
+                recalculateAndRender();
+            });
+        }
+
+        // ==========================================
+        // FORMATTING HELPERS (THB ฿)
+        // ==========================================
+        function formatNumber(num) {
+            if (num === null || num === undefined || isNaN(num)) return '฿0';
+            const rounded = Math.round(num);
+            if (rounded < 0) {
+                return '-฿' + Math.abs(rounded).toLocaleString('en-US');
+            }
+            return '฿' + rounded.toLocaleString('en-US');
+        }
+
+        function formatSignedNumber(num) {
+            const rounded = Math.round(num);
+            if (rounded > 0) return '+฿' + rounded.toLocaleString('en-US');
+            if (rounded < 0) return '-฿' + Math.abs(rounded).toLocaleString('en-US');
+            return '฿0';
+        }
+
+        function formatCompactTHB(num, withPlus = false) {
+            if (num === null || num === undefined || isNaN(num) || Math.round(num) === 0) return '฿0';
+            const rounded = Math.round(num);
+            const absVal = Math.abs(rounded);
+            const sign = rounded < 0 ? '-' : (withPlus ? '+' : '');
+            if (absVal >= 1000000) {
+                return sign + '฿' + (absVal / 1000000).toFixed(2).replace(/\.00$/, '') + 'M';
+            }
+            if (absVal >= 10000) {
+                return sign + '฿' + (absVal / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+            }
+            return sign + '฿' + absVal.toLocaleString('en-US');
+        }
+
+        function formatShortMonthYear(year, month) {
+            return `${MONTHS[month]} ${String(year).slice(-2)}`;
+        }
+
+        function getMonthIndex(year, month) {
+            return year * 12 + month;
+        }
+
+        function formatMonthYear(year, month) {
+            return `${MONTHS[month]} ${year}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `${bgColor} text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-white/10 flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // ==========================================
+        // TAB & FORM UI LOGIC
+        // ==========================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            resetForm();
+
+            // Update Tab Styles
+            document.querySelectorAll('.cat-tab').forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'bg-white', 'text-slate-900');
+                btn.classList.add('border-transparent', 'text-slate-500', 'hover:bg-slate-100/60');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'hover:bg-slate-100/60');
+            activeBtn.classList.add('border-emerald-600', 'bg-white', 'text-slate-900');
+
+            // Configure Form Fields based on category
+            const subTypeGroup = document.getElementById('field-subtype-group');
+            const lendingInterestGroup = document.getElementById('field-lending-interest');
+            const endDateField = document.getElementById('field-end-date');
+            const lendingPreview = document.getElementById('lending-schedule-preview');
+
+            const formTitle = document.getElementById('form-section-title');
+            const labelName = document.getElementById('label-name');
+            const inputName = document.getElementById('input-name');
+            const labelAmount = document.getElementById('label-amount');
+            const labelStart = document.getElementById('label-start-date');
+            const labelEnd = document.getElementById('label-end-date');
+            const submitBtn = document.getElementById('submit-btn');
+
+            // Default visibility
+            subTypeGroup.classList.add('hidden');
+            lendingInterestGroup.classList.add('hidden');
+            endDateField.classList.add('hidden');
+            lendingPreview.classList.add('hidden');
+
+            // Default dates to global start date
+            document.getElementById('input-start-month').value = appState.startMonth;
+            document.getElementById('input-start-year').value = appState.startYear;
+            document.getElementById('input-end-month').value = appState.startMonth;
+            document.getElementById('input-end-year').value = appState.startYear + 1;
+
+            if (tabName === 'monthlyIncome') {
+                formTitle.textContent = 'လစဉ်ဝင်ငွေ ထည့်သွင်းရန်';
+                labelName.textContent = 'ဝင်ငွေ အကြောင်းအရာ';
+                inputName.placeholder = 'ဥပမာ - လစာဝင်ငွေ၊ အိမ်ငှားခရငွေ';
+                labelAmount.textContent = 'လစဉ်ဝင်ငွေ ပမာဏ (฿)';
+                labelStart.textContent = 'စတင်ဝင်မည့်လ';
+                submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+            } 
+            else if (tabName === 'monthlyExpense') {
+                formTitle.textContent = 'လစဉ်ကုန်ကျစရိတ် ထည့်သွင်းရန်';
+                labelName.textContent = 'ကုန်ကျစရိတ် အကြောင်းအရာ';
+                inputName.placeholder = 'ဥပမာ - အိမ်လခ၊ စားစရိတ်၊ ဖုန်းဘေလ်';
+                labelAmount.textContent = 'လစဉ်ကုန်ကျမည့် ပမာဏ (฿)';
+                labelStart.textContent = 'စတင်ကုန်ကျမည့်လ';
+                submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+            } 
+            else if (tabName === 'oneTime') {
+                formTitle.textContent = 'တစ်လတည်း ကုန်ကျစရိတ် / ဝင်ငွေ';
+                subTypeGroup.classList.remove('hidden');
+                labelName.textContent = 'အကြောင်းအရာ';
+                inputName.placeholder = 'ဥပမာ - ခရီးသွားစရိတ်၊ ပစ္စည်းဝယ်ရန်';
+                labelAmount.textContent = 'ပမာဏ - တစ်ကြိမ်တည်း (฿)';
+                labelStart.textContent = 'ဖြစ်ပေါ်မည့် လ / ခုနှစ်';
+                submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+            } 
+            else if (tabName === 'rangeItem') {
+                formTitle.textContent = 'ဘယ်လကနေ ဘယ်လထိ စာရင်း';
+                subTypeGroup.classList.remove('hidden');
+                endDateField.classList.remove('hidden');
+                labelName.textContent = 'အကြောင်းအရာ';
+                inputName.placeholder = 'ဥပမာ - အရစ်ကျပေးငွေ၊ သင်တန်းကြေး';
+                labelAmount.textContent = 'တစ်လချင်းစီ ပမာဏ (฿)';
+                labelStart.textContent = 'စတင်မည့်လ (မှ)';
+                labelEnd.textContent = 'ပြီးဆုံးမည့်လ (အထိ)';
+                submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+            } 
+            else if (tabName === 'lending') {
+                formTitle.textContent = 'အတိုးချငွေ / ရင်းနှီးမြှုပ်နှံမှု';
+                lendingInterestGroup.classList.remove('hidden');
+                endDateField.classList.remove('hidden');
+                lendingPreview.classList.remove('hidden');
+                labelName.textContent = 'အတိုးယူသူ အမည် / အကြောင်းအရာ';
+                inputName.placeholder = 'ဥပမာ - ဒေါ်မြ (အတိုးချငွေ)';
+                labelAmount.textContent = 'အရင်းငွေ ပမာဏ - Principal (฿)';
+                labelStart.textContent = 'အတိုးစချမည့်လ (အရင်းထွက်မည့်လ)';
+                labelEnd.textContent = 'သက်တမ်းပြည့်လ (အရင်းပြန်ဝင်မည့်လ)';
+                submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+                updateFormPreview();
+            }
+
+            renderCategoryItemsList();
+        }
+
+        function syncInterestFields(source) {
+            if (currentTab !== 'lending') return;
+            const principal = parseFloat(document.getElementById('input-amount').value) || 0;
+            const rateInput = document.getElementById('input-interest-rate');
+            const amountInput = document.getElementById('input-interest-amount');
+
+            if (source === 'rate') {
+                const rate = parseFloat(rateInput.value) || 0;
+                if (principal > 0) {
+                    amountInput.value = Math.round((principal * rate) / 100);
+                }
+            } else if (source === 'amount') {
+                const amt = parseFloat(amountInput.value) || 0;
+                if (principal > 0) {
+                    rateInput.value = ((amt / principal) * 100).toFixed(2);
+                }
+            } else if (source === 'principal') {
+                const rate = parseFloat(rateInput.value) || 0;
+                if (rate > 0 && principal > 0) {
+                    amountInput.value = Math.round((principal * rate) / 100);
+                }
+            }
+            updateFormPreview();
+        }
+
+        function updateFormPreview() {
+            if (currentTab !== 'lending') return;
+
+            const principal = parseFloat(document.getElementById('input-amount').value) || 0;
+            const interestAmt = parseFloat(document.getElementById('input-interest-amount').value) || 0;
+            const startM = parseInt(document.getElementById('input-start-month').value);
+            const startY = parseInt(document.getElementById('input-start-year').value);
+            const endM = parseInt(document.getElementById('input-end-month').value);
+            const endY = parseInt(document.getElementById('input-end-year').value);
+            const sameMonth = document.getElementById('input-interest-same-month').checked;
+
+            const startIdx = getMonthIndex(startY, startM);
+            const endIdx = getMonthIndex(endY, endM);
+            const previewEl = document.getElementById('lending-preview-text');
+
+            if (endIdx < startIdx) {
+                previewEl.innerHTML = `<span class="text-rose-400">သတိပြုရန်: ပြန်ရမည့်လသည် စချမည့်လထက် စောနေပါသည်။</span>`;
+                return;
+            }
+
+            const firstIntIdx = sameMonth ? startIdx : startIdx + 1;
+            const intMonthsCount = Math.max(0, endIdx - firstIntIdx + 1);
+            const totalInterest = intMonthsCount * interestAmt;
+
+            const firstIntY = Math.floor(firstIntIdx / 12);
+            const firstIntM = firstIntIdx % 12;
+
+            previewEl.innerHTML = `
+                • <b>${formatMonthYear(startY, startM)}</b> တွင် အရင်း <b>${formatNumber(principal)}</b> လက်ကျန်ထဲမှ နုတ်မည်။<br>
+                • <b>${intMonthsCount > 0 ? formatMonthYear(firstIntY, firstIntM) + ' မှ ' + formatMonthYear(endY, endM) + ' အထိ (' + intMonthsCount + ' လ)' : 'အတိုးလ မရှိပါ'}</b> လစဉ်အတိုး <b>${formatNumber(interestAmt)}</b> စီ ဝင်မည် (စုစုပေါင်းအတိုး: ${formatNumber(totalInterest)})။<br>
+                • <b>${formatMonthYear(endY, endM)}</b> လပြည့်လျှင် အရင်း <b>${formatNumber(principal)}</b> ဝင်ငွေအဖြစ် ပြန်ဝင်လာမည်။
+            `;
+        }
+
+        function resetForm() {
+            document.getElementById('entry-form').reset();
+            document.getElementById('edit-item-id').value = '';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('submit-btn-text').textContent = 'စာရင်းထည့်သွင်းမည်';
+            document.getElementById('input-start-month').value = appState.startMonth;
+            document.getElementById('input-start-year').value = appState.startYear;
+            document.getElementById('input-end-month').value = appState.startMonth;
+            document.getElementById('input-end-year').value = appState.startYear + 1;
+            if (currentTab === 'lending') updateFormPreview();
+        }
+
+        // ==========================================
+        // CRUD OPERATIONS FOR ITEMS
+        // ==========================================
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const editId = document.getElementById('edit-item-id').value;
+            const name = document.getElementById('input-name').value.trim();
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            const startMonth = parseInt(document.getElementById('input-start-month').value);
+            const startYear = parseInt(document.getElementById('input-start-year').value);
+            const endMonth = parseInt(document.getElementById('input-end-month').value);
+            const endYear = parseInt(document.getElementById('input-end-year').value);
+
+            if (!name || isNaN(amount) || amount <= 0) {
+                showToast('အမည်နှင့် ပမာဏကို မှန်ကန်စွာ ထည့်သွင်းပါ', 'error');
+                return;
+            }
+
+            if ((currentTab === 'rangeItem' || currentTab === 'lending') && getMonthIndex(endYear, endMonth) < getMonthIndex(startYear, startMonth)) {
+                showToast('ပြီးဆုံးမည့်လသည် စတင်မည့်လထက် နောက်ကျရပါမည်', 'error');
+                return;
+            }
+
+            const newItem = {
+                id: editId || 'item-' + Date.now(),
+                category: currentTab,
+                name,
+                amount,
+                startMonth,
+                startYear
+            };
+
+            if (currentTab === 'oneTime') {
+                const subType = document.querySelector('input[name="subType"]:checked').value;
+                newItem.subType = subType;
+            } else if (currentTab === 'rangeItem') {
+                const subType = document.querySelector('input[name="subType"]:checked').value;
+                newItem.subType = subType;
+                newItem.endMonth = endMonth;
+                newItem.endYear = endYear;
+            } else if (currentTab === 'lending') {
+                const interestRate = parseFloat(document.getElementById('input-interest-rate').value) || 0;
+                const interestAmount = parseFloat(document.getElementById('input-interest-amount').value) || 0;
+                const interestSameMonth = document.getElementById('input-interest-same-month').checked;
+                newItem.interestRate = interestRate;
+                newItem.interestAmount = interestAmount;
+                newItem.interestSameMonth = interestSameMonth;
+                newItem.endMonth = endMonth;
+                newItem.endYear = endYear;
+            }
+
+            if (editId) {
+                const idx = appState.items.findIndex(i => i.id === editId);
+                if (idx !== -1) appState.items[idx] = newItem;
+                showToast('စာရင်းကို ပြင်ဆင်ပြီးပါပြီ');
+            } else {
+                appState.items.push(newItem);
+                showToast('စာရင်းအသစ် ထည့်သွင်းပြီးပါပြီ');
+            }
+
+            saveState();
+            resetForm();
+            renderCategoryItemsList();
+            recalculateAndRender();
+        }
+
+        function editItem(id) {
+            const item = appState.items.find(i => i.id === id);
+            if (!item) return;
+
+            if (item.category !== currentTab) {
+                switchTab(item.category);
+            }
+
+            document.getElementById('edit-item-id').value = item.id;
+            document.getElementById('input-name').value = item.name;
+            document.getElementById('input-amount').value = item.amount;
+            document.getElementById('input-start-month').value = item.startMonth;
+            document.getElementById('input-start-year').value = item.startYear;
+
+            if (item.subType) {
+                const radio = document.querySelector(`input[name="subType"][value="${item.subType}"]`);
+                if (radio) radio.checked = true;
+            }
+
+            if (item.endMonth !== undefined) {
+                document.getElementById('input-end-month').value = item.endMonth;
+                document.getElementById('input-end-year').value = item.endYear;
+            }
+
+            if (item.category === 'lending') {
+                document.getElementById('input-interest-rate').value = item.interestRate || '';
+                document.getElementById('input-interest-amount').value = item.interestAmount || '';
+                document.getElementById('input-interest-same-month').checked = !!item.interestSameMonth;
+                updateFormPreview();
+            }
+
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            document.getElementById('submit-btn-text').textContent = 'ပြင်ဆင်မှု သိမ်းဆည်းမည်';
+            document.getElementById('input-name').focus();
+        }
+
+        function deleteItem(id) {
+            appState.items = appState.items.filter(i => i.id !== id);
+            saveState();
+            renderCategoryItemsList();
+            recalculateAndRender();
+            showToast('စာရင်းကို ဖျက်လိုက်ပါပြီ');
+        }
+
+        function renderCategoryItemsList() {
+            const container = document.getElementById('items-list-container');
+            const filtered = appState.items.filter(i => i.category === currentTab);
+            document.getElementById('list-count-badge').textContent = `${filtered.length} ခု`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+                        စာရင်းများ မရှိသေးပါ။ အထက်ပါဖောင်မှ စတင်ထည့်သွင်းပါ။
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                let badgeHtml = '';
+                let subInfo = '';
+                let amountColor = 'text-slate-800';
+
+                if (item.category === 'monthlyIncome') {
+                    amountColor = 'text-emerald-600';
+                    subInfo = `${formatMonthYear(item.startYear, item.startMonth)} မှစ၍ လစဉ်`;
+                } else if (item.category === 'monthlyExpense') {
+                    amountColor = 'text-rose-600';
+                    subInfo = `${formatMonthYear(item.startYear, item.startMonth)} မှစ၍ လစဉ်`;
+                } else if (item.category === 'oneTime') {
+                    const isInc = item.subType === 'income';
+                    amountColor = isInc ? 'text-emerald-600' : 'text-rose-600';
+                    badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isInc ? 'ဝင်ငွေ' : 'စရိတ်'}</span>`;
+                    subInfo = `${formatMonthYear(item.startYear, item.startMonth)} (တစ်လတည်း)`;
+                } else if (item.category === 'rangeItem') {
+                    const isInc = item.subType === 'income';
+                    amountColor = isInc ? 'text-emerald-600' : 'text-rose-600';
+                    badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isInc ? 'ဝင်ငွေ' : 'စရိတ်'}</span>`;
+                    subInfo = `${formatMonthYear(item.startYear, item.startMonth)} မှ ${formatMonthYear(item.endYear, item.endMonth)} အထိ`;
+                } else if (item.category === 'lending') {
+                    amountColor = 'text-amber-600';
+                    badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">အတိုး ${formatNumber(item.interestAmount)}/လ</span>`;
+                    subInfo = `အရင်းချ: ${formatMonthYear(item.startYear, item.startMonth)} → ပြန်ရ: ${formatMonthYear(item.endYear, item.endMonth)}`;
+                }
+
+                return `
+                    <div class="p-3 rounded-xl border border-slate-200/90 bg-slate-50/50 hover:bg-white transition flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-semibold text-sm text-slate-800 truncate">${item.name}</span>
+                                ${badgeHtml}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">${subInfo}</div>
                         </div>
-                        <div class="text-right">
-                            <div class="text-[10px] text-gray-500">အတိုးချထားငွေ (ရင်း)</div>
-                            <span class="font-bold text-purple-700 text-xs">${formatCurrency(data.principalPaid)}</span>
+                        <div class="text-right shrink-0">
+                            <div class="font-bold text-sm ${amountColor}">${formatNumber(item.amount)}</div>
+                            <div class="flex items-center justify-end gap-2 mt-1">
+                                <button onclick="editItem('${item.id}')" class="text-[11px] font-medium text-blue-600 hover:underline">ပြင်ရန်</button>
+                                <button onclick="deleteItem('${item.id}')" class="text-[11px] font-medium text-rose-600 hover:underline">ဖျက်ရန်</button>
+                            </div>
                         </div>
                     </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // FINANCIAL PROJECTION ENGINE (CORE LOGIC)
+        // ==========================================
+        function recalculateAndRender() {
+            const startIdx = getMonthIndex(appState.startYear, appState.startMonth);
+            const totalMonths = appState.durationMonths;
+            let runningBalance = appState.startingBalance;
+
+            let totalInterestSum = 0;
+            let firstShortfallMonth = null;
+
+            calculatedMonths = [];
+
+            for (let i = 0; i < totalMonths; i++) {
+                const currentIdx = startIdx + i;
+                const year = Math.floor(currentIdx / 12);
+                const month = currentIdx % 12;
+                const label = formatMonthYear(year, month);
+
+                const openingBalance = runningBalance;
+                let monthInflows = [];
+                let monthOutflows = [];
+
+                appState.items.forEach(item => {
+                    const itemStartIdx = getMonthIndex(item.startYear, item.startMonth);
+
+                    // 1. Recurring Monthly Income
+                    if (item.category === 'monthlyIncome') {
+                        if (currentIdx >= itemStartIdx) {
+                            monthInflows.push({
+                                name: item.name,
+                                tag: 'လစဉ်ဝင်ငွေ',
+                                amount: item.amount
+                            });
+                        }
+                    }
+                    // 2. Recurring Monthly Expense
+                    else if (item.category === 'monthlyExpense') {
+                        if (currentIdx >= itemStartIdx) {
+                            monthOutflows.push({
+                                name: item.name,
+                                tag: 'လစဉ်စရိတ်',
+                                amount: item.amount
+                            });
+                        }
+                    }
+                    // 3. One-Time Expense or Income
+                    else if (item.category === 'oneTime') {
+                        if (currentIdx === itemStartIdx) {
+                            if (item.subType === 'income') {
+                                monthInflows.push({
+                                    name: item.name,
+                                    tag: 'တစ်ကြိမ်ဝင်ငွေ',
+                                    amount: item.amount
+                                });
+                            } else {
+                                monthOutflows.push({
+                                    name: item.name,
+                                    tag: 'တစ်လတည်းစရိတ်',
+                                    amount: item.amount
+                                });
+                            }
+                        }
+                    }
+                    // 4. Date-Range Income or Expense ("ဘယ်လကနေ ဘယ်လထိ")
+                    else if (item.category === 'rangeItem') {
+                        const itemEndIdx = getMonthIndex(item.endYear, item.endMonth);
+                        if (currentIdx >= itemStartIdx && currentIdx <= itemEndIdx) {
+                            if (item.subType === 'income') {
+                                monthInflows.push({
+                                    name: item.name,
+                                    tag: 'ကာလအလိုက်ဝင်ငွေ',
+                                    amount: item.amount
+                                });
+                            } else {
+                                monthOutflows.push({
+                                    name: item.name,
+                                    tag: 'ကာလအလိုက်စရိတ်',
+                                    amount: item.amount
+                                });
+                            }
+                        }
+                    }
+                    // 5. Lending / Interest Investment ("အတိုးချငွေ + လပြည့်လျှင် အရင်းပြန်ဝင်")
+                    else if (item.category === 'lending') {
+                        const itemEndIdx = getMonthIndex(item.endYear, item.endMonth);
+                        
+                        // Outflow: Principal goes out on start month
+                        if (currentIdx === itemStartIdx) {
+                            monthOutflows.push({
+                                name: `${item.name} (အရင်းထုတ်ချေးငွေ)`,
+                                tag: 'အတိုးချအရင်းထွက်',
+                                amount: item.amount
+                            });
+                        }
+
+                        // Inflow: Monthly Interest
+                        const firstIntIdx = item.interestSameMonth ? itemStartIdx : itemStartIdx + 1;
+                        if (currentIdx >= firstIntIdx && currentIdx <= itemEndIdx && item.interestAmount > 0) {
+                            monthInflows.push({
+                                name: `${item.name} (လစဉ်အတိုးရငွေ)`,
+                                tag: 'အတိုးဝင်ငွေ',
+                                amount: item.interestAmount
+                            });
+                            totalInterestSum += item.interestAmount;
+                        }
+
+                        // Inflow: Principal returns on Maturity/End Month
+                        if (currentIdx === itemEndIdx) {
+                            monthInflows.push({
+                                name: `${item.name} (အရင်းငွေ ပြန်ဝင်ခြင်း)`,
+                                tag: 'အရင်းပြန်ဝင်',
+                                amount: item.amount
+                            });
+                        }
+                    }
+                });
+
+                const totalIn = monthInflows.reduce((sum, x) => sum + x.amount, 0);
+                const totalOut = monthOutflows.reduce((sum, x) => sum + x.amount, 0);
+                const netChange = totalIn - totalOut;
+                const closingBalance = openingBalance + netChange;
+
+                if (closingBalance < 0 && !firstShortfallMonth) {
+                    firstShortfallMonth = label;
+                }
+
+                runningBalance = closingBalance;
+
+                calculatedMonths.push({
+                    index: i,
+                    year,
+                    month,
+                    label,
+                    openingBalance,
+                    totalIn,
+                    totalOut,
+                    netChange,
+                    closingBalance,
+                    inflows: monthInflows,
+                    outflows: monthOutflows
+                });
+            }
+
+            updateKPIs(totalInterestSum, firstShortfallMonth);
+            renderYearFilters();
+            renderTable();
+            renderChart();
+        }
+
+        function updateKPIs(totalInterestSum, firstShortfallMonth) {
+            const firstM = calculatedMonths[0];
+            const lastM = calculatedMonths[calculatedMonths.length - 1];
+
+            document.getElementById('kpi-start-balance').textContent = formatNumber(appState.startingBalance);
+            document.getElementById('kpi-start-label').textContent = `${firstM.label} အစ`;
+
+            const endBalEl = document.getElementById('kpi-end-balance');
+            endBalEl.textContent = formatNumber(lastM.closingBalance);
+            endBalEl.className = `mt-2 text-2xl font-bold ${lastM.closingBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+            document.getElementById('kpi-end-label').textContent = `${lastM.label} အကုန်`;
+
+            document.getElementById('kpi-total-interest').textContent = formatNumber(totalInterestSum);
+            const lendingCount = appState.items.filter(i => i.category === 'lending').length;
+            document.getElementById('kpi-lent-info').textContent = `အတိုးချစာရင်း ${lendingCount} ခုမှ ရရှိမည့်အတိုး`;
+
+            const netGrowth = lastM.closingBalance - appState.startingBalance;
+            const netEl = document.getElementById('kpi-net-change');
+            netEl.textContent = formatSignedNumber(netGrowth);
+            netEl.className = `mt-2 text-2xl font-bold ${netGrowth < 0 ? 'text-rose-600' : 'text-indigo-600'}`;
+
+            const warnEl = document.getElementById('kpi-shortfall-warning');
+            if (firstShortfallMonth) {
+                warnEl.textContent = `သတိပြုရန်: ${firstShortfallMonth} တွင် လက်ကျန်ငွေ အနုတ်ပြနေပါသည်!`;
+                warnEl.className = 'mt-1 text-xs text-rose-600 font-semibold';
+            } else {
+                warnEl.textContent = 'လစဉ် လက်ကျန်ငွေ အပေါင်းလက္ခဏာ ရှိနေပါသည်';
+                warnEl.className = 'mt-1 text-xs text-emerald-600 font-medium';
+            }
+        }
+
+        // ==========================================
+        // TABLE & YEAR FILTER RENDERING
+        // ==========================================
+        function renderYearFilters() {
+            const years = [...new Set(calculatedMonths.map(m => m.year))];
+            const container = document.getElementById('year-filter-container');
+
+            let html = `
+                <button onclick="setYearFilter('ALL')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${selectedYearFilter === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                    အားလုံး (${years.length} နှစ်)
+                </button>
+            `;
+
+            years.forEach(y => {
+                const active = selectedYearFilter === y;
+                html += `
+                    <button onclick="setYearFilter(${y})" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        ${y}
+                    </button>
                 `;
             });
 
             container.innerHTML = html;
         }
 
-        function goToMonthReport(monthStr) {
-            switchTab('report');
-            document.getElementById('report-month-picker').value = monthStr;
-            renderReport();
+        function setYearFilter(val) {
+            selectedYearFilter = val;
+            renderYearFilters();
+            renderTable();
         }
 
-        window.onload = function() {
-            updateDashboard();
-            renderTxList();
-            renderIntList();
-        };
+        function renderTable() {
+            const tbody = document.getElementById('projection-table-body');
+            const rows = selectedYearFilter === 'ALL' 
+                ? calculatedMonths 
+                : calculatedMonths.filter(m => m.year === selectedYearFilter);
+
+            tbody.innerHTML = rows.map(m => {
+                const isNegative = m.closingBalance < 0;
+                const hasPrincipalReturn = m.inflows.some(inf => inf.tag === 'အရင်းပြန်ဝင်');
+                const hasPrincipalOut = m.outflows.some(out => out.tag === 'အတိုးချအရင်းထွက်');
+
+                let badges = '';
+                if (hasPrincipalOut) {
+                    badges += `<span class="inline-block mt-0.5 sm:mt-0 sm:ml-1 text-[9px] sm:text-[10px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold leading-tight">အတိုးချ</span>`;
+                }
+                if (hasPrincipalReturn) {
+                    badges += `<span class="inline-block mt-0.5 sm:mt-0 sm:ml-1 text-[9px] sm:text-[10px] px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 font-semibold leading-tight">အရင်းဝင်</span>`;
+                }
+
+                return `
+                    <tr onclick="openMonthModal(${m.index})" class="cursor-pointer transition ${isNegative ? 'bg-rose-50/70 hover:bg-rose-100/70' : 'hover:bg-slate-50'}">
+                        <td class="py-2.5 pl-3 pr-1 sm:px-4 font-semibold text-slate-800 align-middle leading-tight">
+                            <span class="sm:hidden block">${formatShortMonthYear(m.year, m.month)}</span>
+                            <span class="hidden sm:inline">${m.label}</span>
+                            ${badges}
+                        </td>
+                        <td class="py-2.5 px-1 sm:px-3 text-right font-medium text-emerald-600 align-middle">
+                            <span class="sm:hidden">${m.totalIn > 0 ? formatCompactTHB(m.totalIn, true) : '-'}</span>
+                            <span class="hidden sm:inline">${m.totalIn > 0 ? '+' + formatNumber(m.totalIn) : '฿0'}</span>
+                        </td>
+                        <td class="py-2.5 px-1 sm:px-3 text-right font-medium text-rose-600 align-middle">
+                            <span class="sm:hidden">${m.totalOut > 0 ? formatCompactTHB(-m.totalOut, false) : '-'}</span>
+                            <span class="hidden sm:inline">${m.totalOut > 0 ? '-' + formatNumber(m.totalOut) : '฿0'}</span>
+                        </td>
+                        <td class="py-2.5 pl-1 pr-3 sm:px-4 text-right font-bold align-middle ${isNegative ? 'text-rose-600' : 'text-slate-900'}">
+                            <span class="sm:hidden">${formatCompactTHB(m.closingBalance, false)}</span>
+                            <span class="hidden sm:inline">${formatNumber(m.closingBalance)}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // CHART.JS VISUALIZATION
+        // ==========================================
+        function renderChart() {
+            const ctx = document.getElementById('projectionChart').getContext('2d');
+            const labels = calculatedMonths.map(m => m.label);
+            const balances = calculatedMonths.map(m => m.closingBalance);
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+            gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'လက်ကျန်ငွေ',
+                        data: balances,
+                        borderColor: '#10b981',
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.25,
+                        pointRadius: calculatedMonths.length > 36 ? 1.5 : 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: balances.map(b => b < 0 ? '#e11d48' : '#10b981')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            titleFont: { family: 'Inter, Noto Sans Myanmar', size: 12 },
+                            bodyFont: { family: 'Inter, Noto Sans Myanmar', size: 13, weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    return ' လက်ကျန်ငွေ: ' + formatNumber(context.parsed.y) + ' THB';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxTicksLimit: 12,
+                                font: { size: 11 }
+                            }
+                        },
+                        y: {
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11 },
+                                callback: function(value) {
+                                    const prefix = value < 0 ? '-฿' : '฿';
+                                    const absVal = Math.abs(value);
+                                    if (absVal >= 1000000) {
+                                        return prefix + (absVal / 1000000).toFixed(1) + 'M';
+                                    }
+                                    if (absVal >= 1000) {
+                                        return prefix + (absVal / 1000).toFixed(0) + 'K';
+                                    }
+                                    return prefix + absVal;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // MODALS (MONTH DETAIL & BACKUP)
+        // ==========================================
+        function openMonthModal(index) {
+            const m = calculatedMonths[index];
+            if (!m) return;
+
+            document.getElementById('modal-month-title').textContent = `${m.label} - အသေးစိတ်စာရင်း`;
+            document.getElementById('modal-opening-bal').textContent = formatNumber(m.openingBalance);
+            
+            const closingEl = document.getElementById('modal-closing-bal');
+            closingEl.textContent = formatNumber(m.closingBalance);
+            closingEl.className = `text-base font-bold ${m.closingBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+
+            document.getElementById('modal-total-in').textContent = '+' + formatNumber(m.totalIn);
+            document.getElementById('modal-total-out').textContent = '-' + formatNumber(m.totalOut);
+
+            const inContainer = document.getElementById('modal-inflows-list');
+            if (m.inflows.length === 0) {
+                inContainer.innerHTML = `<div class="text-xs text-slate-400 italic py-1">ယခုလတွင် ဝင်ငွေစာရင်း မရှိပါ</div>`;
+            } else {
+                inContainer.innerHTML = m.inflows.map(inf => `
+                    <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100">
+                        <div>
+                            <div class="font-medium text-slate-800 text-xs">${inf.name}</div>
+                            <div class="text-[10px] text-emerald-700">${inf.tag}</div>
+                        </div>
+                        <div class="font-bold text-emerald-700 text-xs">+${formatNumber(inf.amount)}</div>
+                    </div>
+                `).join('');
+            }
+
+            const outContainer = document.getElementById('modal-outflows-list');
+            if (m.outflows.length === 0) {
+                outContainer.innerHTML = `<div class="text-xs text-slate-400 italic py-1">ယခုလတွင် ထွက်ငွေစာရင်း မရှိပါ</div>`;
+            } else {
+                outContainer.innerHTML = m.outflows.map(out => `
+                    <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-rose-50/60 border border-rose-100">
+                        <div>
+                            <div class="font-medium text-slate-800 text-xs">${out.name}</div>
+                            <div class="text-[10px] text-rose-700">${out.tag}</div>
+                        </div>
+                        <div class="font-bold text-rose-700 text-xs">-${formatNumber(out.amount)}</div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('month-modal').classList.remove('hidden');
+        }
+
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function closeModalOnBackdrop(e, id) {
+            if (e.target.id === id) {
+                closeModal(id);
+            }
+        }
+
+        // ==========================================
+        // EXPORT, IMPORT & RESET FUNCTIONS
+        // ==========================================
+        function exportCSV() {
+            let csv = '\uFEFF'; // UTF-8 BOM for Myanmar Unicode support in Excel
+            csv += 'Month/Year,Opening Balance (THB),Total Income (THB),Total Expense/Outflow (THB),Net Change (THB),Ending Balance (THB)\n';
+
+            calculatedMonths.forEach(m => {
+                csv += `"${m.label}",${m.openingBalance},${m.totalIn},${m.totalOut},${m.netChange},${m.closingBalance}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Financial_Projection_THB_${appState.startYear}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV ဖိုင် (THB) ကို ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ');
+        }
+
+        function downloadJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `finance_backup_thb_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON ဖိုင် သိမ်းဆည်းပြီးပါပြီ');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.items)) {
+                        appState = { ...appState, ...imported };
+                        saveState();
+                        syncHeaderInputs();
+                        renderCategoryItemsList();
+                        recalculateAndRender();
+                        closeModal('backup-modal');
+                        showToast('Backup ဒေတာများ ပြန်လည်ထည့်သွင်းပြီးပါပြီ');
+                    } else {
+                        showToast('ဖိုင်ပုံစံ မှားယွင်းနေပါသည်', 'error');
+                    }
+                } catch (err) {
+                    showToast('JSON ဖိုင် ဖတ်၍မရပါ', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function confirmResetSample() {
+            appState = {
+                startingBalance: 50000,
+                startMonth: 0,
+                startYear: 2026,
+                durationMonths: 60,
+                items: JSON.parse(JSON.stringify(SAMPLE_ITEMS))
+            };
+            saveState();
+            syncHeaderInputs();
+            renderCategoryItemsList();
+            recalculateAndRender();
+            showToast('ထိုင်းဘတ် (฿) နမူနာဒေတာများ ပြန်လည်ထည့်သွင်းပြီးပါပြီ');
+        }
+
+        function clearAllData() {
+            appState.startingBalance = 0;
+            appState.items = [];
+            saveState();
+            syncHeaderInputs();
+            resetForm();
+            renderCategoryItemsList();
+            recalculateAndRender();
+            closeModal('backup-modal');
+            showToast('စာရင်းအားလုံးကို ဖျက်သိမ်းပြီးပါပြီ (฿0)');
+        }
     </script>
 </body>
 </html>
